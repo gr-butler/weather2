@@ -17,7 +17,9 @@
 //                       MUST match the Go struct tags exactly (AGENTS.md Rule 1):
 //                       time, hiResTemp_C, humidity_RH, pressure_hPa, rain_mm_hr,
 //                       rain_rate, rain_day, wind_dir, wind_speed, wind_gust
-//                       Additive fields: `river_level` (metres) and a `status`
+//                       Additive fields: `river_level` (metres),
+//                       `rain_recent_mm_hr` (last 5 minutes of rain as an
+//                       hourly rate) and a `status`
 //                       object with per-sensor health flags (pressure_humidity,
 //                       temperature, wind, rain, river); true = active/working,
 //                       false = inactive/not working.

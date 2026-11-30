@@ -91,6 +91,56 @@ void test_rate_mixed_counts_sum(void) {
 }
 
 // ---------------------------------------------------------------------------
+//  Recent rate — MmPerTip * sum(last N minutes) * 60 / N
+// ---------------------------------------------------------------------------
+
+// One tip in the 5-minute window reads as 12 tips an hour (~4.24 mm/hr), holds
+// while it stays inside the window, then drops out. The hourly figure keeps it.
+void test_recent_rate_single_tip_enters_and_leaves_window(void) {
+    SampleBuffer tipBuf(RainBufferMinutes);
+    tipBuf.addItem(0); // calm prefill
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, rainRecentRateMmPerHour(tipBuf, 5));
+
+    tipBuf.addItem(1);
+    TEST_ASSERT_EQUAL_DOUBLE(mmPerTip() * 12.0, rainRecentRateMmPerHour(tipBuf, 5));
+    for (int i = 0; i < 4; i++) {
+        tipBuf.addItem(0); // tip is now the oldest of the last 5 minutes
+    }
+    TEST_ASSERT_EQUAL_DOUBLE(mmPerTip() * 12.0, rainRecentRateMmPerHour(tipBuf, 5));
+
+    tipBuf.addItem(0); // sixth minute: the tip has left the window
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, rainRecentRateMmPerHour(tipBuf, 5));
+    TEST_ASSERT_EQUAL_DOUBLE(mmPerTip() * 1.0, rainRateMmPerHour(tipBuf));
+}
+
+// Steady rain reads the same on both measures; a burst reads higher on the
+// recent rate than on the hourly total.
+void test_recent_rate_steady_and_burst(void) {
+    SampleBuffer tipBuf(RainBufferMinutes);
+    tipBuf.addItem(0); // calm prefill
+    tipBuf.addItem(3);
+    tipBuf.addItem(2); // 5 tips in the last 5 minutes
+    TEST_ASSERT_EQUAL_DOUBLE(mmPerTip() * 60.0, rainRecentRateMmPerHour(tipBuf, 5));
+    TEST_ASSERT_EQUAL_DOUBLE(mmPerTip() * 5.0, rainRateMmPerHour(tipBuf));
+
+    for (int i = 0; i < RainBufferMinutes; i++) {
+        tipBuf.addItem(1); // one tip a minute for the whole hour
+    }
+    TEST_ASSERT_EQUAL_DOUBLE(rainRateMmPerHour(tipBuf),
+                             rainRecentRateMmPerHour(tipBuf, 5));
+}
+
+// Out-of-range windows: longer than the buffer means the whole buffer.
+void test_recent_rate_window_bounds(void) {
+    SampleBuffer tipBuf(RainBufferMinutes);
+    tipBuf.addItem(0);
+    tipBuf.addItem(4);
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, rainRecentRateMmPerHour(tipBuf, 0));
+    TEST_ASSERT_EQUAL_DOUBLE(rainRateMmPerHour(tipBuf),
+                             rainRecentRateMmPerHour(tipBuf, 500));
+}
+
+// ---------------------------------------------------------------------------
 //  Accumulation — MmPerTip * tips (day total and since-last-report)
 // ---------------------------------------------------------------------------
 
@@ -117,6 +167,9 @@ int main(int, char **) {
     RUN_TEST(test_rate_seven_tips_matches_reported_2_48mm);
     RUN_TEST(test_rate_first_minute_tip_inflates_60x);
     RUN_TEST(test_rate_mixed_counts_sum);
+    RUN_TEST(test_recent_rate_single_tip_enters_and_leaves_window);
+    RUN_TEST(test_recent_rate_steady_and_burst);
+    RUN_TEST(test_recent_rate_window_bounds);
     RUN_TEST(test_mm_from_tips_zero);
     RUN_TEST(test_mm_from_tips_one);
     RUN_TEST(test_mm_from_tips_scales_linearly);

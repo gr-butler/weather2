@@ -71,6 +71,8 @@ void WeatherWebServer::handleData(AsyncWebServerRequest *request) {
     }
     double tempC = atm_ ? atm_->getTemperature() : 0.0;
     double rainHr = rain_ ? rain_->getRate() : 0.0;
+    // Short-term intensity (last 5 minutes as an hourly rate). Additive field.
+    double rainRecent = rain_ ? rain_->getRecentRate() : 0.0;
     double rainDay = rain_ ? rain_->getDayAccumulation() : 0.0;
     double windDir = wind_ ? wind_->getDirection() : 0.0;
     double windSpeed = wind_ ? wind_->getSpeed() : 0.0;
@@ -103,11 +105,12 @@ void WeatherWebServer::handleData(AsyncWebServerRequest *request) {
              "{\"time\":\"%s\",\"hiResTemp_C\":%.2f,\"humidity_RH\":%.2f,"
              "\"pressure_hPa\":%.2f,\"rain_mm_hr\":%.2f,\"rain_rate\":%.2f,"
              "\"rain_day\":%.2f,\"wind_dir\":%.2f,\"wind_speed\":%.2f,"
-             "\"wind_gust\":%.2f,\"river_level\":%.3f,"
+             "\"wind_gust\":%.2f,\"river_level\":%.3f,\"rain_recent_mm_hr\":%.2f,"
              "\"status\":{\"pressure_humidity\":%s,\"temperature\":%s,"
              "\"wind\":%s,\"rain\":%s,\"river\":%s}}",
              timeStr, tempC, humidity, pressure, rainHr, 0.0, rainDay, windDir,
-             windSpeed, windGust, riverLevel, phOk ? "true" : "false",
+             windSpeed, windGust, riverLevel, rainRecent,
+             phOk ? "true" : "false",
              tempOk ? "true" : "false", windOk ? "true" : "false",
              rainOk ? "true" : "false", riverOk ? "true" : "false");
 

@@ -263,8 +263,9 @@ Opening `http://<station>/` in a browser shows a single page with three tabs
 
 - **Live** — dials for temperature, wind speed (with a gust marker), wind
   direction (compass, direction the wind is coming *from*), rain in the last
-  hour (plus today's total), river level, humidity and pressure, and a health
-  chip per sensor. A sensor that is offline shows `–` rather than a zero.
+  hour (with a marker for the current rate, plus today's total), river level,
+  humidity and pressure, and a health chip per sensor. A sensor that is
+  offline shows `–` rather than a zero.
 - **Logs** — the live log viewer (filter, autoscroll, pause, clear).
 - **Settings** — firmware version, the link to the OTA update page, device
   state (uptime, network, MQTT, heap, boot reason, reboot history), and the
@@ -295,6 +296,7 @@ regardless of `Accept`.
   "wind_speed": 0.00,
   "wind_gust": 0.00,
   "river_level": 0.000,
+  "rain_recent_mm_hr": 0.00,
   "status": {
     "pressure_humidity": true,
     "temperature": true,
@@ -314,6 +316,14 @@ the atmospheric sensors (BME280 / MCP9808), `wind` is the masthead CAN node,
 value when a scrape fails, so read it together with `status.river`. Like
 `status`, it is an addition to the Go reference payload; the original field
 names and units are unchanged.
+
+`rain_recent_mm_hr` is the current rain intensity: the rain in the last 5
+completed minutes, scaled to the hourly rate it would give if it continued
+(mm/hr), where `rain_mm_hr` is the rain that actually fell in the last hour.
+It is also an addition to the reference payload. One bucket tip in the window
+reads as 4.2 mm/hr, so it moves in steps of that size, and it updates once a
+minute, so it trails a tip by up to a minute. It is the marker on the Live
+tab's rain dial; it is not published to MQTT, Prometheus or the Met Office.
 
 ### `GET /system.json` payload
 

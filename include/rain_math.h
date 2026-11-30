@@ -27,6 +27,25 @@ inline double rainRateMmPerHour(SampleBuffer &tipBuf) {
     return static_cast<double>(MmPerTip) * s.sum;
 }
 
+// Short-term rain intensity as an hourly rate (not in the Go reference): the
+// rain in the most recent windowMinutes completed one-minute slots, scaled to
+// what it would amount to if it kept up for an hour.
+//   rate = MmPerTip * sum(last windowMinutes slots) * 60 / windowMinutes
+// It only moves when a minute completes, so it trails a tip by up to a minute,
+// and it inherits the start-up prefill described above for its first window.
+inline double rainRecentRateMmPerHour(SampleBuffer &tipBuf, int windowMinutes) {
+    const int size = tipBuf.getSize();
+    if (windowMinutes > size) {
+        windowMinutes = size;
+    }
+    if (windowMinutes < 1) {
+        return 0.0;
+    }
+    BufferStats s = tipBuf.sumMinMaxLast(windowMinutes);
+    return static_cast<double>(MmPerTip) * s.sum * 60.0 /
+           static_cast<double>(windowMinutes);
+}
+
 // Convert a raw bucket-tip count to millimetres. Used for the day total
 // (GetDayAccumulation) and the since-last-report total (GetAccumulation).
 //   mm = MmPerTip * tips

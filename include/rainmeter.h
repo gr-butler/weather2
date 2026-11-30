@@ -40,6 +40,10 @@ public:
     // mm of rain over the last hour (MmPerTip * sum of last 60 one-minute counts).
     float getRate();
 
+    // Rain over the last RainRecentWindowMinutes, scaled to an hourly rate
+    // (mm/hr): what the hour would total if the current pace continued.
+    float getRecentRate();
+
     // mm accumulated since 09:01 (day total).
     float getDayAccumulation();
     void resetDayAccumulation();

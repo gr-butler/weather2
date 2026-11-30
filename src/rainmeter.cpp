@@ -101,6 +101,11 @@ float Rainmeter::getRate() {
     return static_cast<float>(rainRateMmPerHour(tipBuf_));
 }
 
+float Rainmeter::getRecentRate() {
+    return static_cast<float>(
+        rainRecentRateMmPerHour(tipBuf_, RainRecentWindowMinutes));
+}
+
 float Rainmeter::getDayAccumulation() {
     uint32_t day;
     portENTER_CRITICAL(&mux_);

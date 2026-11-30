@@ -35,7 +35,7 @@ a{color:var(--accent)}
 .card h2{margin:0 0 .4rem;font-size:.78rem;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
 .grid svg{display:block;width:100%;max-width:13rem;margin:0 auto}
 .card.off,.stale .grid .card{opacity:.45}
-.sub{min-height:1.2em;font-size:.82rem;color:var(--dim)}
+.sub{min-height:1.2em;font-size:.82rem;color:var(--dim);white-space:pre-line}
 .trk,.val,.ring{fill:none}
 .trk,.val{stroke-width:9;stroke-linecap:round}
 .trk{stroke:var(--track)}
@@ -188,14 +188,20 @@ function setGauge(k,v,ok,sub,stale){
   c.querySelector('.sub').textContent=sub||'';
 }
 
+// The tick on a dial's rim for a second reading (wind gust, current rain
+// rate); it pins at the end of the scale. Pass null to hide it.
+function setMark(k,v){
+  const m=$('c-'+k).querySelector('.mark');
+  m.toggleAttribute('hidden',v===null);
+  if(v!==null)m.style.transform=`rotate(${270*frac(k,v)-135}deg)`;
+}
+
 let vaneAng=0;
 function render(d){
   const s=d.status||{};
   setGauge('temp',d.hiResTemp_C,s.temperature);
   setGauge('wind',d.wind_speed,s.wind,s.wind?'Gust '+d.wind_gust.toFixed(1)+' mph':'');
-  const m=$('c-wind').querySelector('.mark');
-  m.toggleAttribute('hidden',!s.wind);
-  if(s.wind)m.style.transform=`rotate(${270*frac('wind',d.wind_gust)-135}deg)`;
+  setMark('wind',s.wind?d.wind_gust:null);
 
   const c=$('c-dir');
   c.classList.toggle('off',!s.wind);
@@ -211,7 +217,8 @@ function render(d){
     c.querySelector('.sub').textContent='';
   }
 
-  setGauge('rain',d.rain_mm_hr,s.rain,s.rain?'Today '+d.rain_day.toFixed(1)+' mm':'');
+  setGauge('rain',d.rain_mm_hr,s.rain,s.rain?'Now '+d.rain_recent_mm_hr.toFixed(1)+' mm/hr\nToday '+d.rain_day.toFixed(1)+' mm':'');
+  setMark('rain',s.rain?d.rain_recent_mm_hr:null);
   setGauge('river',d.river_level,true,s.river?'':'Last update failed',!s.river);
   setGauge('hum',d.humidity_RH,s.pressure_humidity);
   setGauge('pres',d.pressure_hPa,s.pressure_humidity);
@@ -383,6 +390,7 @@ function show(h){
 }
 
 $('gauges').innerHTML=gaugeHtml('temp')+gaugeHtml('wind')+compassHtml()+gaugeHtml('rain')+gaugeHtml('river')+gaugeHtml('hum')+gaugeHtml('pres');
+$('c-rain').querySelector('.sub').title='Now: rain in the last 5 minutes, as the hourly rate it would give if it continued';
 $('health').innerHTML=HEALTH.map(h=>`<span class="chip" id="h-${h[0]}">${h[1]}</span>`).join('');
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});

@@ -36,6 +36,11 @@ constexpr float MmPerTip = 0.3537f;
 // Rain buffer: one slot per minute for the last hour.
 constexpr int RainBufferMinutes = 60;
 
+// Window for the short-term rain intensity shown on the web UI (minutes). One
+// tip in this window reads as MmPerTip * 60 / window = 4.2 mm/hr, so a shorter
+// window would be too coarse to be useful.
+constexpr int RainRecentWindowMinutes = 5;
+
 // Bucket-tip debounce (matches Go gpioutil.Debounce parameters).
 constexpr unsigned long RainDebounceGlitchMs = 10;  // ignore glitches < 10 ms
 constexpr unsigned long RainDebounceRepeatMs = 500; // ignore repeated edges within 500 ms
